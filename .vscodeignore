@@ -3,8 +3,8 @@
 out/test/**
 src/**
 .gitignore
-vsc-extension-quickstart.md
+.github/**
+package-lock.json
 **/tsconfig.json
-**/tslint.json
 **/*.map
 **/*.ts

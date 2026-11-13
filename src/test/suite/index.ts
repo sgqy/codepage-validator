@@ -1,37 +1,34 @@
-import * as path from 'path';
-import * as Mocha from 'mocha';
-import * as glob from 'glob';
+import { strict as assert } from 'node:assert';
+import * as vscode from 'vscode';
 
-export function run(): Promise<void> {
-	// Create the mocha test
-	const mocha = new Mocha({
-		ui: 'tdd',
-	});
-	mocha.useColors(true);
-
-	const testsRoot = path.resolve(__dirname, '..');
-
-	return new Promise((c, e) => {
-		glob('**/**.test.js', { cwd: testsRoot }, (err, files) => {
-			if (err) {
-				return e(err);
-			}
-
-			// Add files to the test suite
-			files.forEach(f => mocha.addFile(path.resolve(testsRoot, f)));
-
-			try {
-				// Run the mocha test
-				mocha.run(failures => {
-					if (failures > 0) {
-						e(new Error(`${failures} tests failed.`));
-					} else {
-						c();
-					}
-				});
-			} catch (err) {
-				e(err);
-			}
-		});
-	});
+export async function run(): Promise<void> {
+    const extension = vscode.extensions.getExtension('sgqy.codepage-validator');
+    assert.ok(extension);
+    await extension.activate();
+    const config = vscode.workspace.getConfiguration('codepageValidator');
+    try {
+        const document = await vscode.workspace.openTextDocument({ content: '日本語😀', language: 'typescript', encoding: 'utf8' });
+        await vscode.window.showTextDocument(document);
+        assert.equal(document.encoding, 'utf8');
+        assert.equal(await vscode.commands.executeCommand('extension.validateCodepage'), 0);
+        await config.update('UseDocumentEncoding', false, vscode.ConfigurationTarget.Global);
+        await config.update('Charset', 'sjis', vscode.ConfigurationTarget.Global);
+        assert.equal(await vscode.commands.executeCommand('extension.validateCodepage'), 1);
+        await config.update('RealTime', false, vscode.ConfigurationTarget.Global);
+        assert.equal(await vscode.commands.executeCommand('extension.validateCodepage'), 1);
+        await config.update('Charset', 'invalid-encoding', vscode.ConfigurationTarget.Global);
+        assert.equal(await vscode.commands.executeCommand('extension.validateCodepage'), undefined);
+        await config.update('UseDocumentEncoding', true, vscode.ConfigurationTarget.Global);
+        assert.equal(await vscode.commands.executeCommand('extension.validateCodepage'), 0);
+        const legacy = await vscode.workspace.openTextDocument({ content: '日本語😀', encoding: 'shiftjis' });
+        await vscode.window.showTextDocument(legacy);
+        assert.equal(legacy.encoding, 'shiftjis');
+        assert.equal(await vscode.commands.executeCommand('extension.validateCodepage'), 1);
+        console.log('Extension integration checks passed.');
+    } finally {
+        for (const key of ['UseDocumentEncoding', 'Charset', 'RealTime']) {
+            await config.update(key, undefined, vscode.ConfigurationTarget.Global);
+        }
+        await vscode.commands.executeCommand('workbench.action.closeAllEditors');
+    }
 }
