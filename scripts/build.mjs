@@ -6,7 +6,8 @@ const options = {
   bundle: true,
   platform: 'node',
   format: 'cjs',
-  target: 'node24',
+  // VS Code 1.100, the oldest supported version, runs extensions on Node.js 20.
+  target: 'node20',
   external: ['vscode'],
   sourcemap: process.argv.includes('--watch'),
   logLevel: 'info',

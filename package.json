@@ -1,31 +1,61 @@
 {
   "name": "codepage-validator",
   "displayName": "Codepage Validator",
-  "description": "Warn about characters that cannot be saved unchanged in the current document encoding.",
+  "description": "Warns about characters that change when you save in the document encoding, such as Shift JIS, GBK or Big5, and about files open with the wrong encoding.",
   "version": "1.0.0",
   "publisher": "sgqy",
   "license": "MIT",
+  "private": true,
   "repository": {
     "type": "git",
     "url": "https://github.com/sgqy/codepage-validator.git"
   },
   "type": "module",
   "engines": {
-    "vscode": "^1.146.0",
+    "vscode": "^1.100.0",
     "node": ">=24"
   },
   "categories": [
     "Linters"
   ],
+  "keywords": [
+    "encoding",
+    "charset",
+    "codepage",
+    "code page",
+    "mojibake",
+    "shift-jis",
+    "sjis",
+    "cp932",
+    "euc-jp",
+    "gbk",
+    "gb18030",
+    "gb2312",
+    "big5",
+    "euc-kr",
+    "windows-1252",
+    "latin1",
+    "文字コード",
+    "文字化け",
+    "乱码",
+    "编码",
+    "字符集"
+  ],
   "activationEvents": [
     "onStartupFinished"
   ],
   "main": "./dist/extension.cjs",
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": true
+    },
+    "virtualWorkspaces": true
+  },
   "scripts": {
     "check": "tsc --noEmit",
     "build": "node scripts/build.mjs",
     "watch": "node scripts/build.mjs --watch",
-    "test": "npm run check && node --test tests/unit/encoding.test.ts",
+    "test": "npm run check && node --test \"tests/unit/*.test.ts\"",
     "test:integration": "npm run build && node tests/run.mjs",
     "vscode:prepublish": "npm run check && npm run build",
     "package": "vsce package --no-dependencies",
@@ -37,7 +67,7 @@
   "devDependencies": {
     "@resvg/resvg-js": "^2.6.2",
     "@types/node": "^24.19.2",
-    "@types/vscode": "1.146.0",
+    "@types/vscode": "1.100.0",
     "@vscode/test-electron": "^3.1.0",
     "@vscode/vsce": "^4.1.1",
     "esbuild": "^0.28.2",
