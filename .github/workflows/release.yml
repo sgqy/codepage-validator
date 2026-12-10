@@ -1,0 +1,73 @@
+# Publishes the extension when a version tag such as v1.0.1 is pushed.
+#
+# The Marketplace accepts this workflow through a Trusted Publishing policy of
+# the publisher sgqy: repository sgqy/codepage-validator, workflow release.yml,
+# no environment. If you rename this file or add an environment, change the
+# policy too.
+name: Release
+on:
+  push:
+    tags: ['v[0-9]+.[0-9]+.[0-9]+']
+permissions: {}
+concurrency:
+  group: release
+  cancel-in-progress: false
+jobs:
+  # Runs the CI tests and packages the .vsix file that the next jobs publish.
+  validate:
+    uses: ./.github/workflows/ci.yml
+    permissions:
+      contents: read
+
+  publish:
+    needs: validate
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      # Lets vsce exchange a GitHub OIDC token for a Marketplace credential.
+      id-token: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+      - name: Check that the tag matches package.json
+        run: |
+          version=$(node -p "require('./package.json').version")
+          if [ "$GITHUB_REF_NAME" != "v$version" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match version $version in package.json."
+            exit 1
+          fi
+          echo "VSIX=codepage-validator-$version.vsix" >> "$GITHUB_ENV"
+      # This job only needs vsce. Install scripts do not run in a job that can
+      # publish.
+      - run: npm ci --ignore-scripts
+      - uses: actions/download-artifact@v8
+        with:
+          name: codepage-validator
+      # --skip-duplicate lets you run the workflow again after a later job fails.
+      - name: Publish to the Visual Studio Marketplace
+        run: npx vsce publish --oidc --packagePath "$VSIX" --skip-duplicate
+
+  github-release:
+    needs: publish
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: codepage-validator
+      - name: Attach the .vsix file to a GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          if gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" ./*.vsix --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" ./*.vsix --verify-tag --generate-notes --title "$GITHUB_REF_NAME"
+          fi

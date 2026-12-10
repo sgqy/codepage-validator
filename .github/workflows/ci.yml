@@ -4,14 +4,16 @@ on:
     branches: [master]
   pull_request:
   workflow_dispatch:
+  # release.yml runs this workflow before it publishes.
+  workflow_call:
 permissions:
   contents: read
 jobs:
   validate:
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: '24'
           cache: npm
@@ -19,7 +21,8 @@ jobs:
       - run: npm test
       - run: npm run test:integration
       - run: npm run package
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: codepage-validator
           path: '*.vsix'
+          if-no-files-found: error
