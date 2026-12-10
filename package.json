@@ -2,7 +2,7 @@
   "name": "codepage-validator",
   "displayName": "Codepage Validator",
   "description": "Warns about characters that change when you save in the document encoding, such as Shift JIS, GBK or Big5, and about files open with the wrong encoding.",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "publisher": "sgqy",
   "license": "MIT",
   "private": true,
